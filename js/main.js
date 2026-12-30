@@ -52,18 +52,59 @@ function cariFoto(wadah) {
 /* ---------- Pohon pengurus ---------- */
 const inisial = n => { const k = n.replace(/\b\w\.(?=\s|$)/g, '').trim().split(/\s+/); return (k[0][0] + (k.length > 1 ? k[k.length - 1][0] : '')).toUpperCase(); };
 const bingkai = (nama, foto) => `<div class="bingkai"><div data-foto="${aman(foto || 'images/pengurus/' + slug(nama) + '.jpg')}" data-alt="Foto ${aman(nama)}"><span aria-hidden="true">${inisial(nama)}</span></div></div>`;
-const orang = (p, ket) => `<div class="orang">${bingkai(p.nama, p.foto)}<div><b>${aman(p.nama)}</b>${ket ? `<span>${aman(ket)}</span>` : ''}</div></div>`;
+const orang = (p, ket, buka) => `<div class="orang">${buka ? `<button type="button" class="pencet" data-orang="${PENGURUS.indexOf(p)}" aria-label="Lihat profil ${aman(p.nama)}">${bingkai(p.nama, p.foto)}</button>` : bingkai(p.nama, p.foto)}<div><b>${aman(p.nama)}</b>${ket ? `<span>${aman(ket)}</span>` : ''}</div></div>`;
 const tetap = PENGURUS.filter(p => !p.servinion), magang = PENGURUS.filter(p => p.servinion);
 $('ket-pengurus').textContent = `Periode ${PERIODE.nama}: ${tetap.length} pengurus tetap dan ${magang.length} Servinion, terbagi dalam pengurus inti dan ${DIVISI.length} divisi.`;
-$('inti').innerHTML = tetap.filter(p => !p.divisi).map(p => orang(p, p.jabatan) + '<div class="tali"></div>').join('');
+$('inti').innerHTML = tetap.filter(p => !p.divisi).map(p => orang(p, p.jabatan, true) + '<div class="tali"></div>').join('');
 $('cabang').innerHTML = DIVISI.map(d => {
   const isi = tetap.filter(p => p.divisi === d.id), ko = isi.filter(p => p.jabatan === 'Koordinator'), ang = isi.filter(p => p.jabatan !== 'Koordinator');
-  return `<section class="divisi"><h3>${aman(d.nama)}</h3>${ko.map(p => orang(p, 'Koordinator')).join('')}<ul class="anak">${ang.map(p => `<li>${orang(p)}</li>`).join('')}</ul></section>`;
+  return `<section class="divisi"><h3>${aman(d.nama)}</h3>${ko.map(p => orang(p, 'Koordinator', true)).join('')}<ul class="anak">${ang.map(p => `<li>${orang(p, '', true)}</li>`).join('')}</ul></section>`;
 }).join('');
 $('kelompok-servinion').innerHTML = [{ nama: 'Pengurus inti' }, ...DIVISI].map(d => {
   const isi = magang.filter(p => p.divisi === d.id);
-  return isi.length ? `<section class="regu"><div><h3>${aman(d.nama)}</h3><p>${isi.length} orang</p></div><div class="servinion">${isi.map(p => orang(p, p.divisi ? '' : p.jabatan)).join('')}</div></section>` : '';
+  return isi.length ? `<section class="regu"><div><h3>${aman(d.nama)}</h3><p>${isi.length} orang</p></div><div class="servinion">${isi.map(p => orang(p, p.divisi ? '' : p.jabatan, true)).join('')}</div></section>` : '';
 }).join('');
+
+/* ---------- Pop-up profil: foto berputar dari tempatnya ke tengah layar ---------- */
+const profil = $('profil'), putar = $('putar');
+let asalFoto = null, menutup = false;
+const diam = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const dariKecil = () => {
+  const a = asalFoto.getBoundingClientRect(), b = putar.getBoundingClientRect();
+  return `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})`;
+};
+function bukaProfil(tombol) {
+  const p = PENGURUS[tombol.dataset.orang], d = DIVISI.find(x => x.id === p.divisi);
+  asalFoto = tombol.querySelector('.bingkai');
+  $('muka').replaceChildren(asalFoto.cloneNode(true));
+  $('nama-profil').textContent = p.nama;
+  $('jabatan-profil').textContent = p.jabatan + (d ? ' ' + d.nama : '');
+  $('jurusan-profil').textContent = p.jurusan ? 'Jurusan ' + p.jurusan : ''; $('jurusan-profil').hidden = !p.jurusan;
+  $('magang-profil').hidden = !p.servinion;
+  menutup = false; profil.showModal(); document.documentElement.classList.add('terkunci');
+  if (diam()) return;
+  const awal = dariKecil();
+  asalFoto.style.visibility = 'hidden';
+  profil.animate({ opacity: [0, 1] }, { duration: 300, easing: 'ease-out' });
+  putar.animate({ transform: [awal + ' rotateY(-360deg)', 'translate(0,0) scale(1.06) rotateY(0deg)', 'none'], offset: [0, .8, 1] }, { duration: 850, easing: 'cubic-bezier(.3,.7,.3,1)' });
+  $('data-profil').animate({ opacity: [0, 1], transform: ['translateY(18px)', 'none'] }, { duration: 350, delay: 550, fill: 'backwards', easing: 'ease-out' });
+}
+async function tutupProfil() {
+  if (menutup || !profil.open) return;
+  menutup = true;
+  if (!diam()) {
+    const o = { duration: 480, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' };
+    const g = [putar.animate({ transform: ['none', dariKecil() + ' rotateY(-360deg)'] }, o),
+      $('data-profil').animate({ opacity: [1, 0] }, { duration: 160, fill: 'forwards' }),
+      profil.animate({ backgroundColor: ['#1d0a0ab8', '#1d0a0a00'], backdropFilter: ['blur(14px)', 'blur(0px)'] }, o)];
+    await Promise.allSettled(g.map(x => x.finished));
+    asalFoto.style.visibility = ''; profil.close(); g.forEach(x => x.cancel());
+  } else profil.close();
+}
+document.addEventListener('click', e => { const b = e.target.closest('.pencet'); if (b) bukaProfil(b); });
+profil.addEventListener('click', tutupProfil);
+profil.addEventListener('cancel', e => { e.preventDefault(); tutupProfil(); });
+profil.addEventListener('close', () => { document.documentElement.classList.remove('terkunci'); if (asalFoto) asalFoto.style.visibility = ''; });
 
 /* ---------- Kata sambutan ---------- */
 $('isi-sambutan').innerHTML = SAMBUTAN.map(s => `<article class="sambut">${bingkai(s.nama, s.foto)}<blockquote>${s.isi.map(p => `<p>${aman(p)}</p>`).join('')}<footer><b>${aman(s.nama)}</b>${aman(s.jabatan)}</footer>${s.contoh ? '<p class="contoh">Nama dan kata sambutan contoh.</p>' : ''}</blockquote></article>`).join('');
