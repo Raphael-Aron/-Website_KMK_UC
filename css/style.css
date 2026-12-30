@@ -111,7 +111,10 @@ background:var(--marun);color:#f8e7b4;border:1px solid var(--emas);border-radius
 footer{background:#331313;color:var(--krem);border-top:2px solid var(--emas);padding:36px max(5vw,16px)}
 footer .dalam{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 40px;align-items:center}footer p{margin:0;font-size:15px}footer a{color:#f0d580}
 /* Foto di dalam bingkai */
-.bingkai img{width:100%;height:100%;object-fit:cover;transition:transform .5s}.orang:hover .bingkai img{transform:scale(1.08)}
+.bingkai>div{position:relative}
+.bingkai img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;transition:transform .5s}
+.ada-foto img{animation:foto-masuk .6s ease-out}@keyframes foto-masuk{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.ada-foto img{animation:none}}.orang:hover .bingkai img{transform:scale(1.08)}
 .bingkai{transition:transform .35s,box-shadow .35s}.orang:hover .bingkai{transform:translateY(-5px);box-shadow:0 12px 22px #0005}
 /* Servinion per divisi */
 .regu{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:16px 40px;padding:30px 0;border-top:1px solid #d4af3766}.regu h3{font-size:20px}.regu p{margin:0;font-size:15px}

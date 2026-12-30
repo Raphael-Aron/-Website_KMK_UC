@@ -37,7 +37,14 @@ function cariFoto(wadah) {
     if (sudahDicari.has(e)) return;
     sudahDicari.add(e);
     const i = new Image();
-    i.onload = () => { i.alt = e.dataset.alt || ''; e.replaceChildren(i); e.classList.add('ada-foto'); if (e.matches('button')) e.disabled = false; };
+    i.decoding = 'async';
+    i.onload = async () => {
+      try { await i.decode(); } catch (err) { /* tetap ditampilkan */ }
+      i.alt = e.dataset.alt || '';
+      if (e.closest('.bingkai')) e.append(i); else e.replaceChildren(i);
+      e.classList.add('ada-foto');
+      if (e.matches('button')) e.disabled = false;
+    };
     i.src = e.dataset.foto;
   });
 }
@@ -158,7 +165,7 @@ $('jadwal').innerHTML = cgNanti.length ? cgNanti.slice(0, 1).map(c => `<div clas
 ].map(([a, b]) => `<div><dt>${a}</dt><dd>${aman(b || 'Menyusul')}</dd></div>`).join('')}</dl></div>`).join('') : '<p>Jadwal berikutnya menyusul.</p>';
 $('jadwal-lama').innerHTML = cgLama.map(c => { const d = tgl(c.tanggal); return `<article><div class="tgl"><b>${d.getDate()}</b>${fmt(d, { month: 'short' })} ${d.getFullYear()}</div><div><p class="ket">${c.nama}</p><h3>${aman(c.tema || 'Tema belum diisi')}</h3><p>${panjang(c.tanggal)}${c.jam ? ', ' + aman(c.jam) + ' WIB' : ''}</p><p>Tempat: ${aman(c.tempat || 'Belum diisi')}</p></div></article>`; }).join('') || '<p>Belum ada.</p>';
 $('daftar-aturan').innerHTML = ATURAN.map(a => `<li>${aman(a.aksi)}<b>+${a.poin}</b></li>`).join('');
-$('hadiah').textContent = HADIAH;
+if ($('hadiah')) $('hadiah').textContent = HADIAH;
 function gambarPoin(data) {
   const kel = {};
   data.forEach(p => (kel[p.kelompok] ??= []).push(p));
